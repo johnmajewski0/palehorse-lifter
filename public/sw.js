@@ -1,18 +1,21 @@
 /* Pale Horse offline shell cache. Never cache /api/ responses or POST/PUT. */
 const CACHE_PREFIX = "palehorse-app-";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + "v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      const urls = ["/", "/index.html", "/asset-manifest.json", "/manifest.json"];
+      const urls = ["/", "/index.html", "/asset-manifest.json", "/manifest.json", "/palehorse-emblem.png"];
       const manifestResponse = await fetch("/asset-manifest.json", { cache: "no-store" });
       if (manifestResponse.ok) {
         const manifest = await manifestResponse.json();
         Object.values(manifest.files || {}).forEach((url) => {
-          if (typeof url === "string" && url.startsWith("/") && !url.startsWith("/api/")) {
-            urls.push(url);
+          if (typeof url === "string") {
+            const asset = new URL(url, self.location.origin + "/");
+            if (asset.origin === self.location.origin && !asset.pathname.startsWith("/api/")) {
+              urls.push(asset.pathname + asset.search);
+            }
           }
         });
       }
@@ -49,6 +52,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request))
+    caches.open(CACHE_NAME).then((cache) => cache.match(request)).then((cached) => cached || fetch(request))
   );
 });

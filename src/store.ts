@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { createStore, applyMiddleware } from "redux";
+import { createStore, applyMiddleware, Middleware } from "redux";
 import { persistStore, persistReducer } from "redux-persist";
 import { composeWithDevTools } from "redux-devtools-extension";
 import storage from "redux-persist/lib/storage";
@@ -33,8 +33,16 @@ const persistConfig = {
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
+// A file import or New Meet action must detach the previous cloud record.
+const notifyMeetReplacement: Middleware = () => (next) => (action) => {
+  if (action.type === "OVERWRITE_STORE") {
+    window.dispatchEvent(new Event("palehorse-meet-replaced"));
+  }
+  return next(action);
+};
+
 export default function configureStore(initialState: Partial<GlobalState> = {}) {
-  const store = createStore(persistedReducer, initialState, composeWithDevTools(applyMiddleware(thunk)));
+  const store = createStore(persistedReducer, initialState, composeWithDevTools(applyMiddleware(notifyMeetReplacement, thunk)));
   const persistor = persistStore(store as any);
   return { store, persistor };
 }

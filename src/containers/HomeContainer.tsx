@@ -262,6 +262,9 @@ class HomeContainer extends React.Component<Props, InternalState> {
               <Col md={8}>
                 <div>
                   {newMeetButton}
+                  <Button variant="primary" block style={buttonMargin} onClick={() => window.dispatchEvent(new Event("palehorse-open-competition-storage"))}>
+                    Open Saved Competition
+                  </Button>
 
                   <Button variant="warning" block onClick={this.handleLoadClick} style={buttonMargin}>
                     <FormattedMessage id="home.button-load-from-file" defaultMessage="Load from File" />
@@ -287,7 +290,7 @@ class HomeContainer extends React.Component<Props, InternalState> {
                     <FormattedMessage id="home.button-support" defaultMessage="Official Support" />
                   </Button>
                 </a>
-                <a href="https://gitlab.com/openpowerlifting/openlifter" rel="noopener noreferrer" target="_blank">
+                <a href="https://github.com/johnmajewski0/palehorse-lifter" rel="noopener noreferrer" target="_blank">
                   <Button variant="outline-secondary" block style={buttonMargin}>
                     <FormattedMessage id="home.button-source" defaultMessage="Full Source Code" />
                   </Button>
