@@ -13,6 +13,7 @@ import psycopg
 from psycopg.rows import dict_row
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
+from . import auth
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 API_KEY = os.environ["PALEHORSE_API_KEY"]
@@ -41,9 +42,11 @@ CREATE TABLE IF NOT EXISTS meet_revisions (
 async def lifespan(app: FastAPI):
     with psycopg.connect(DATABASE_URL) as conn:
         conn.execute(DDL, prepare=False)
+        auth.initialize(conn)
     yield
 
-app = FastAPI(title="Pale Horse Lifter API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Pale Horse Lifter API", version="0.2.0", lifespan=lifespan)
+app.include_router(auth.router)
 
 def authorize(x_api_key: str | None = Header(default=None)):
     if not x_api_key or not hmac.compare_digest(x_api_key, API_KEY):

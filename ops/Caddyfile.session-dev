@@ -1,0 +1,21 @@
+http://:80 {
+    encode zstd gzip
+    @entry path /api/auth/login /api/auth/logout /palehorse-emblem.png
+    handle @entry {
+        reverse_proxy lifter:80 {
+            header_up -Authorization
+            header_up -X-API-Key
+        }
+    }
+    handle {
+        forward_auth lifter:80 {
+            uri /api/auth/check
+            header_up X-API-Key {$PALEHORSE_API_KEY}
+            header_up -Authorization
+        }
+        reverse_proxy lifter:80 {
+            header_up X-API-Key {$PALEHORSE_API_KEY}
+            header_up -Authorization
+        }
+    }
+}

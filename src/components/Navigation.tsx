@@ -83,6 +83,9 @@ const Navigation = () => {
             </Nav.Link>
           </LinkContainer>
         </Nav>
+        <Nav className="ml-auto">
+          <Nav.Link href="/api/auth/logout">Sign out</Nav.Link>
+        </Nav>
       </Navbar.Collapse>
     </Navbar>
   );

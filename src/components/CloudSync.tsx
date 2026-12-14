@@ -126,7 +126,7 @@ const CloudSync = () => {
       }
       if (response.status === 401 || response.status === 403) {
         setAuto(false);
-        setStatus("Sign-in required. Local changes retained; reconnect and choose Save now.");
+        setStatus("Sign-in required. Local changes retained; sign in again and choose Save now.");
         return;
       }
       if (!response.ok) throw new Error("HTTP " + response.status);
@@ -249,6 +249,11 @@ const CloudSync = () => {
       <div style={{ marginTop: 10 }}>
         <p role="status" aria-live="polite" style={{ fontSize: 13, marginBottom: 6 }}>{status}</p>
         {!online && <p style={{ fontSize: 12, color: "#ffce80" }}>Offline - keep working locally.</p>}
+        <p style={{ fontSize: 12 }}>
+          <a href="/api/auth/login" style={{ color: "#ddd" }}>
+            Sign in again
+          </a>
+        </p>
         {lastSaved && <div style={{ fontSize: 12 }}>Last server save/open: {lastSaved}</div>}
         <button type="button" disabled={saving} onClick={saveNow} style={buttonStyle}>Save now / enable auto-save</button>
         {automatic && <button type="button" disabled={saving} onClick={() => { setAuto(false); setStatus("Automatic saving paused. Browser saves remain active."); }} style={buttonStyle}>Pause automatic saving</button>}

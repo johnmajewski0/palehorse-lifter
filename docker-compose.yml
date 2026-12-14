@@ -25,6 +25,7 @@ services:
     env_file: .env.backend
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      PALEHORSE_AUTH_ORIGIN: http://localhost:8087
     depends_on:
       db:
         condition: service_healthy
