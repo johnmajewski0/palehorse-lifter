@@ -1,12 +1,12 @@
 /* Pale Horse offline shell cache. Never cache /api/ responses or POST/PUT. */
 const CACHE_PREFIX = "palehorse-app-";
-const CACHE_NAME = CACHE_PREFIX + "v5";
+const CACHE_NAME = CACHE_PREFIX + "v6";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      const urls = ["/", "/index.html", "/asset-manifest.json", "/manifest.json", "/palehorse-emblem.png"];
+      const urls = ["/", "/index.html", "/asset-manifest.json", "/manifest.json", "/palehorse-emblem.png", "/phb-favicon-v1.ico", "/phb-icon-192-v1.png", "/phb-icon-v1.png"];
       const manifestResponse = await fetch("/asset-manifest.json", { cache: "no-store" });
       if (manifestResponse.ok) {
         const manifest = await manifestResponse.json();
