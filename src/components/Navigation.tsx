@@ -23,6 +23,7 @@ import { FormattedMessage } from "react-intl";
 
 import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
+import CloudSync from "./CloudSync";
 
 // The LinkContainer is used to wrap Components that change the URL,
 // hooking them up with the Router.
@@ -30,7 +31,7 @@ import { LinkContainer } from "react-router-bootstrap";
 
 const Navigation = () => {
   return (
-    <Navbar sticky="top" bg="dark" variant="dark" expand="lg">
+    <Navbar sticky="top" bg="dark" variant="dark" expand="lg" style={{ flexWrap: "wrap" }}>
       <Navbar.Brand>
         <span>
           Pale Horse <strong>Barbell</strong>
@@ -39,6 +40,7 @@ const Navigation = () => {
 
       {/* Navbar uses Toggle and Collapse to automatically create a hamburger menu
           in case of overflow on small screens.*/}
+      <CloudSync />
       <Navbar.Toggle aria-controls="basic-navbar-nav" />
       <Navbar.Collapse>
         <Nav>

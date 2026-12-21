@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useStore } from "react-redux";
 import { saveAs } from "file-saver";
+import Modal from "react-bootstrap/Modal";
+import { CloudSaveState, storageIndicator } from "./cloudSaveStatus";
 import { overwriteStore } from "../actions/globalActions";
 import { GlobalState } from "../types/stateTypes";
 import { stateVersion } from "../versions";
@@ -41,7 +43,8 @@ const readActive = (): ActiveMeet | null => {
 
 const CloudSync = () => {
   const store = useStore<GlobalState>();
-  const panel = useRef<HTMLDetailsElement>(null);
+  const [showPanel, setShowPanel] = useState(false);
+  const [cloudState, setCloudState] = useState<CloudSaveState>("local");
   const active = useRef<ActiveMeet | null>(readActive());
   const generation = useRef(0);
   const busy = useRef(false);
@@ -75,6 +78,7 @@ const CloudSync = () => {
     changeActive(null);
     lastSent.current = "";
     setLastSaved("");
+    setCloudState("local");
     setStatus("Competition changed. Save as new or open a saved competition.");
   };
   const refresh = async () => {
@@ -94,16 +98,19 @@ const CloudSync = () => {
     const record = active.current;
     const snapshot = snapshotOf(store.getState());
     if (!snapshot.meet.name.trim()) {
+      setCloudState("pending");
       setStatus("Give your competition a name before saving.");
       return;
     }
     if (!record || record.signature !== signatureOf(snapshot)) {
       setAuto(false);
+      setCloudState("local");
       setStatus("This competition is not linked to a server record. Save as new to continue.");
       return;
     }
     const body = JSON.stringify(snapshot);
     if (body === lastSent.current) {
+      setCloudState("saved");
       setStatus("All changes saved to server.");
       return;
     }
@@ -121,11 +128,13 @@ const CloudSync = () => {
       if (token !== generation.current) return;
       if (response.status === 409) {
         setAuto(false);
+        setCloudState("conflict");
         setStatus("Conflict: a newer server copy exists. Save to File before opening it, or save as new.");
         return;
       }
       if (response.status === 401 || response.status === 403) {
         setAuto(false);
+        setCloudState("sign-in");
         setStatus("Sign-in required. Local changes retained; sign in again and choose Save now.");
         return;
       }
@@ -136,10 +145,15 @@ const CloudSync = () => {
       changeActive({ ...record, revision: result.revision });
       lastSent.current = body;
       setLastSaved(new Date().toLocaleTimeString());
-      setStatus(JSON.stringify(snapshotOf(store.getState())) === body ? "All changes saved to server." : "Server saved; newer local changes pending.");
+      const current = JSON.stringify(snapshotOf(store.getState())) === body;
+      setCloudState(current ? "saved" : "pending");
+      setStatus(current ? "All changes saved to server." : "Server saved; newer local changes pending.");
       void refresh();
     } catch (error) {
-      if (token === generation.current) setStatus("Server unavailable or save failed. Local changes retained; retry when connected.");
+      if (token === generation.current) {
+        setCloudState("failed");
+        setStatus("Server unavailable or save failed. Local changes retained; retry when connected.");
+      }
     } finally {
       busy.current = false;
       setSaving(false);
@@ -202,8 +216,10 @@ const CloudSync = () => {
       lastSent.current = JSON.stringify(snapshotOf(store.getState()));
       setLastSaved(new Date().toLocaleTimeString());
       setAuto(true);
+      setCloudState("saved");
       setStatus("Competition opened. Automatic saving enabled.");
     } catch (error) {
+      setCloudState("failed");
       setStatus("Could not open competition: " + (error instanceof Error ? error.message : "unknown error") + ". Local work retained.");
     } finally {
       busy.current = false;
@@ -224,7 +240,8 @@ const CloudSync = () => {
     const disconnected = () => { setOnline(false); };
     const unsubscribe = store.subscribe(() => {
       if (enabled.current && !busy.current && JSON.stringify(snapshotOf(store.getState())) !== lastSent.current) {
-        setStatus("Local changes pending server save.");
+        setCloudState((current) => (current === "failed" ? current : "pending"));
+        setStatus((current) => current.startsWith("Server unavailable") ? current : "Local changes pending server save.");
       }
     });
     window.addEventListener("online", connected);
@@ -233,43 +250,73 @@ const CloudSync = () => {
   }, [store]);
   useEffect(() => {
     const show = () => {
-      if (panel.current) panel.current.open = true;
+      setShowPanel(true);
       void refresh();
-      if (panel.current) panel.current.querySelector("select")?.focus();
     };
     window.addEventListener("palehorse-open-competition-storage", show);
     return () => window.removeEventListener("palehorse-open-competition-storage", show);
   }, []);
 
   const buttonStyle = { marginTop: 6, width: "100%", padding: 5 };
+  const indicator = storageIndicator({ online, saving, automatic, cloudState });
   return (
-    <details id="competition-storage" ref={panel} onToggle={(event) => { if (event.currentTarget.hasAttribute("open")) void refresh(); }}
-      style={{ position: "fixed", right: 12, bottom: 12, zIndex: 1040, width: 340, maxWidth: "calc(100vw - 24px)", maxHeight: "80vh", overflowY: "auto", background: "#101010", color: "white", border: "1px solid #777", padding: 12, borderRadius: 5, boxShadow: "0 2px 10px #555" }}>
-      <summary style={{ cursor: "pointer" }}>Competition Storage - {saving ? "Working" : automatic ? "Auto-save ON" : "Local"}</summary>
-      <div style={{ marginTop: 10 }}>
-        <p role="status" aria-live="polite" style={{ fontSize: 13, marginBottom: 6 }}>{status}</p>
-        {!online && <p style={{ fontSize: 12, color: "#ffce80" }}>Offline - keep working locally.</p>}
-        <p style={{ fontSize: 12 }}>
-          <a href="/api/auth/login" style={{ color: "#ddd" }}>
-            Sign in again
-          </a>
-        </p>
-        {lastSaved && <div style={{ fontSize: 12 }}>Last server save/open: {lastSaved}</div>}
-        <button type="button" disabled={saving} onClick={saveNow} style={buttonStyle}>Save now / enable auto-save</button>
-        {automatic && <button type="button" disabled={saving} onClick={() => { setAuto(false); setStatus("Automatic saving paused. Browser saves remain active."); }} style={buttonStyle}>Pause automatic saving</button>}
-        <button type="button" disabled={saving} onClick={saveNew} style={buttonStyle}>Save as new competition</button>
-        <hr style={{ borderColor: "#666" }} />
-        <label htmlFor="saved-competition">Saved competitions</label>
-        <select id="saved-competition" value={selected} disabled={saving} onChange={(event) => setSelected(event.target.value)} style={{ width: "100%", color: "#111", background: "#fff" }}>
-          <option value="">Select a competition...</option>
-          {saved.map((meet) => <option key={meet.id} value={meet.id}>{meet.name} - {new Date(meet.updated_at).toLocaleDateString()} (rev {meet.current_revision})</option>)}
-        </select>
-        {listStatus && <p style={{ fontSize: 12 }}>{listStatus}</p>}
-        <button type="button" disabled={saving || !selected} onClick={() => void openSaved()} style={buttonStyle}>Open competition</button>
-        <button type="button" disabled={saving} onClick={() => void refresh()} style={buttonStyle}>Refresh saved competitions</button>
-        <p style={{ fontSize: 11, marginTop: 10, marginBottom: 0 }}>Browser saves remain active offline. Use Save to File for extra protection. Never overwrite a conflict blindly.</p>
-      </div>
-    </details>
+    <>
+      <button
+        type="button"
+        className="btn btn-sm btn-outline-light ml-auto mr-2 order-lg-last"
+        style={{ color: indicator.color, borderColor: indicator.color, backgroundColor: "#202020", whiteSpace: "nowrap", fontWeight: 600, fontSize: 12, minWidth: 132 }}
+        aria-haspopup="dialog"
+        aria-expanded={showPanel}
+        title="Competition storage — click to manage local and cloud saves"
+        onClick={() => {
+          setShowPanel(true);
+          void refresh();
+        }}
+      >
+        <span className="sr-only">Competition storage: </span>
+        <span aria-live="polite">{indicator.label}</span>{" "}
+        <span aria-hidden="true">▾</span>
+      </button>
+      <Modal
+        show={showPanel}
+        onHide={() => setShowPanel(false)}
+        aria-labelledby="competition-storage-title"
+        scrollable
+        onEntered={() => document.getElementById("saved-competition")?.focus()}
+      >
+        <Modal.Header closeButton>
+          <Modal.Title id="competition-storage-title">Competition storage</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p role="status" aria-live="polite" style={{ fontSize: 13, marginBottom: 6 }}>{status}</p>
+          {!online && <p style={{ fontSize: 12, color: "#795100" }}>Offline - keep working locally.</p>}
+          <p style={{ fontSize: 12 }}>
+            <a href="/api/auth/login">
+              Sign in again
+            </a>
+          </p>
+          {lastSaved && <div style={{ fontSize: 12 }}>Last server save/open: {lastSaved}</div>}
+          <button type="button" disabled={saving} onClick={saveNow} style={buttonStyle}>Save now / enable auto-save</button>
+          {automatic && <button type="button" disabled={saving} onClick={() => { setAuto(false); setCloudState("local"); setStatus("Automatic saving paused. Browser saves remain active."); }} style={buttonStyle}>Pause automatic saving</button>}
+          <button type="button" disabled={saving} onClick={saveNew} style={buttonStyle}>Save as new competition</button>
+          <hr style={{ borderColor: "#ccc" }} />
+          <label htmlFor="saved-competition">Saved competitions</label>
+          <select id="saved-competition" value={selected} disabled={saving} onChange={(event) => setSelected(event.target.value)} style={{ width: "100%", color: "#111", background: "#fff" }}>
+            <option value="">Select a competition...</option>
+            {saved.map((meet) => <option key={meet.id} value={meet.id}>{meet.name} - {new Date(meet.updated_at).toLocaleDateString()} (rev {meet.current_revision})</option>)}
+          </select>
+          {listStatus && <p style={{ fontSize: 12 }}>{listStatus}</p>}
+          <button type="button" disabled={saving || !selected} onClick={() => void openSaved()} style={buttonStyle}>Open competition</button>
+          <button type="button" disabled={saving} onClick={() => void refresh()} style={buttonStyle}>Refresh saved competitions</button>
+          <p style={{ fontSize: 11, marginTop: 10, marginBottom: 0 }}>Browser saves remain active offline. Use Save to File for extra protection. Never overwrite a conflict blindly.</p>
+        </Modal.Body>
+        <Modal.Footer>
+          <button type="button" className="btn btn-secondary" onClick={() => setShowPanel(false)}>
+            Minimize
+          </button>
+        </Modal.Footer>
+      </Modal>
+    </>
   );
 };
 

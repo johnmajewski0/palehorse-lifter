@@ -11,7 +11,7 @@ COPY . .
 # Windows Git checkouts can use CRLF. Normalize source files inside Linux
 # before ESLint/Prettier runs; no application logic is modified.
 RUN find src -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' \) -exec sed -i 's/\r$//' {} +
-RUN ./node_modules/.bin/prettier --write src/components/CloudSync.tsx src/App.tsx src/containers/HomeContainer.tsx src/store.ts src/components/Navigation.tsx
+RUN ./node_modules/.bin/prettier --write src/components/CloudSync.tsx src/App.tsx src/containers/HomeContainer.tsx src/store.ts src/components/Navigation.tsx src/components/cloudSaveStatus.ts src/components/cloudSaveStatus.test.ts
 RUN yarn build
 
 # Stage 2: serve the generated single-page application
