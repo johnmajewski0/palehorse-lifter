@@ -19,12 +19,15 @@
 import React from "react";
 import { connect } from "react-redux";
 
+import Alert from "react-bootstrap/Alert";
 import Button from "react-bootstrap/Button";
 import Card from "react-bootstrap/Card";
 import Col from "react-bootstrap/Col";
 import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
 import { LinkContainer } from "react-router-bootstrap";
+import { useLocation } from "react-router-dom";
+import { CloseOutNotice } from "../components/meetCloseOut";
 
 import { saveAs } from "file-saver";
 
@@ -65,6 +68,19 @@ type Props = StateProps & DispatchProps;
 
 // Gets links and buttons to have the same vertical spacing.
 const buttonMargin = { marginBottom: "8px" };
+
+const MeetClosedNotice = () => {
+  const notice = (useLocation().state as { closedMeet?: CloseOutNotice } | null)?.closedMeet;
+  if (!notice) return null;
+  return (
+    <Alert variant={notice.destination === "cloud" ? "success" : "info"} role="status">
+      <strong>{notice.name}</strong>
+      {notice.destination === "cloud"
+        ? " saved to the server. Continue or reopen the meet whenever needed."
+        : " saved in this browser. A backup file was requested — check your Downloads before starting a new meet."}
+    </Alert>
+  );
+};
 
 class HomeContainer extends React.Component<Props, InternalState> {
   constructor(props: Props) {
@@ -236,6 +252,7 @@ class HomeContainer extends React.Component<Props, InternalState> {
 
         <Card.Body>
           <Container>
+            <MeetClosedNotice />
             <Row>{warning}</Row>
             <Row style={buttonMargin}>
               <Col md={8}>
