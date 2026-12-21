@@ -1,6 +1,6 @@
 /* Pale Horse offline shell cache. Never cache /api/ responses or POST/PUT. */
 const CACHE_PREFIX = "palehorse-app-";
-const CACHE_NAME = CACHE_PREFIX + "v6";
+const CACHE_NAME = CACHE_PREFIX + "v7";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

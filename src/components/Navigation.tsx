@@ -29,7 +29,7 @@ import CloudSync from "./CloudSync";
 // hooking them up with the Router.
 import { LinkContainer } from "react-router-bootstrap";
 
-const Navigation = () => {
+const Navigation = ({ flushLocal }: { flushLocal: () => Promise<unknown> }) => {
   return (
     <Navbar sticky="top" bg="dark" variant="dark" expand="lg" style={{ flexWrap: "wrap" }}>
       <Navbar.Brand>
@@ -40,7 +40,7 @@ const Navigation = () => {
 
       {/* Navbar uses Toggle and Collapse to automatically create a hamburger menu
           in case of overflow on small screens.*/}
-      <CloudSync />
+      <CloudSync flushLocal={flushLocal} />
       <Navbar.Toggle aria-controls="basic-navbar-nav" />
       <Navbar.Collapse>
         <Nav>

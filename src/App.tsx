@@ -55,7 +55,7 @@ class App extends React.Component {
           <OpenLifterIntlProvider>
             <BrowserRouter basename={process.env.REACT_APP_ROUTER_BASENAME}>
               <div>
-                <Navigation />
+                <Navigation flushLocal={() => persistor.flush()} />
                 <Routes>
                   <Route path="/" element={<RootContainer />} />
                   <Route path="/meet-setup" element={<MeetSetupContainer />} />

@@ -30,6 +30,7 @@
 // appropriate container.
 
 import React from "react";
+import { useLocation } from "react-router-dom";
 
 import HomeContainer from "./HomeContainer";
 import MeetSetupContainer from "./MeetSetupContainer";
@@ -41,33 +42,28 @@ import ResultsContainer from "./ResultsContainer";
 import DebugContainer from "./DebugContainer";
 import AboutContainer from "./AboutContainer";
 
-class RootContainer extends React.Component {
-  render() {
-    if (typeof window.location.search !== "string") {
+const RootContainer = () => {
+  const { search } = useLocation();
+  switch (search) {
+    case "?meet-setup":
+      return <MeetSetupContainer />;
+    case "?registration":
+      return <RegistrationContainer />;
+    case "?weigh-ins":
+      return <WeighinsContainer />;
+    case "?flight-order":
+      return <FlightOrderContainer />;
+    case "?lifting":
+      return <LiftingContainer />;
+    case "?results":
+      return <ResultsContainer />;
+    case "?debug":
+      return <DebugContainer />;
+    case "?about":
+      return <AboutContainer />;
+    default:
       return <HomeContainer />;
-    }
-
-    switch (window.location.search) {
-      case "?meet-setup":
-        return <MeetSetupContainer />;
-      case "?registration":
-        return <RegistrationContainer />;
-      case "?weigh-ins":
-        return <WeighinsContainer />;
-      case "?flight-order":
-        return <FlightOrderContainer />;
-      case "?lifting":
-        return <LiftingContainer />;
-      case "?results":
-        return <ResultsContainer />;
-      case "?debug":
-        return <DebugContainer />;
-      case "?about":
-        return <AboutContainer />;
-      default:
-        return <HomeContainer />;
-    }
   }
-}
+};
 
 export default RootContainer;
